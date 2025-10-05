@@ -1,0 +1,48 @@
+pipeline {
+  agent any
+  environment {
+    AWS_REGION = 'us-east-1'   // change as needed
+    ECR_REPO_BACKEND = 'my-backend-repo' // change
+    ECR_REPO_FRONTEND = 'my-frontend-repo' // change
+  }
+  stages {
+    stage('Checkout') {
+      steps { checkout scm }
+    }
+    stage('Build Backend Image') {
+      steps {
+        sh 'cd docker/backend && docker build -t backend:latest .'
+      }
+    }
+    stage('Build Frontend Image') {
+      steps {
+        sh 'cd docker/frontend && docker build -t frontend:latest .'
+      }
+    }
+    stage('Login to ECR') {
+      steps {
+        withCredentials([usernamePassword(credentialsId: 'aws-creds', usernameVariable: 'AWS_ACCESS_KEY_ID', passwordVariable: 'AWS_SECRET_ACCESS_KEY')]) {
+          sh '''
+            aws ecr get-login-password --region $AWS_REGION | docker login --username AWS --password-stdin ${ECR_ACCOUNT}.dkr.ecr.$AWS_REGION.amazonaws.com
+          '''
+        }
+      }
+    }
+    stage('Tag & Push to ECR') {
+      steps {
+        sh '''
+          # Replace ECR_ACCOUNT and REPO names as required
+          docker tag backend:latest ${ECR_ACCOUNT}.dkr.ecr.$AWS_REGION.amazonaws.com/${ECR_REPO_BACKEND}:latest
+          docker tag frontend:latest ${ECR_ACCOUNT}.dkr.ecr.$AWS_REGION.amazonaws.com/${ECR_REPO_FRONTEND}:latest
+          docker push ${ECR_ACCOUNT}.dkr.ecr.$AWS_REGION.amazonaws.com/${ECR_REPO_BACKEND}:latest
+          docker push ${ECR_ACCOUNT}.dkr.ecr.$AWS_REGION.amazonaws.com/${ECR_REPO_FRONTEND}:latest
+        '''
+      }
+    }
+  }
+  post {
+    success { echo 'Build & push succeeded' }
+    failure { echo 'Build failed' }
+  }
+}
+

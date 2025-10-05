@@ -1,0 +1,16 @@
+replicaCount: 2
+
+image:
+  backend:
+    repository: <ACCOUNT>.dkr.ecr.<REGION>.amazonaws.com/backend
+    tag: latest
+  frontend:
+    repository: <ACCOUNT>.dkr.ecr.<REGION>.amazonaws.com/frontend
+    tag: latest
+
+service:
+  backend:
+    port: 3000
+  frontend:
+    port: 80
+

@@ -1,0 +1,21 @@
+pipeline {
+  agent any
+  stages {
+    stage('Checkout') { steps { checkout scm } }
+    stage('Deploy with Boto3 scripts') {
+      steps {
+        // Assumes AWS creds provided as Jenkins credentials
+        withCredentials([usernamePassword(credentialsId: 'aws-creds', usernameVariable: 'AWS_ACCESS_KEY_ID', passwordVariable: 'AWS_SECRET_ACCESS_KEY')]) {
+          sh 'python3 boto3-scripts/create_vpc.py'
+          sh 'python3 boto3-scripts/create_asg_backend.py'
+          sh 'python3 boto3-scripts/deploy_frontend_ec2.py'
+        }
+      }
+    }
+  }
+  post {
+    success { echo 'Deployment completed' }
+    failure { echo 'Deployment failed' }
+  }
+}
+
